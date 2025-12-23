@@ -55,14 +55,6 @@ const handler = async (req: Request): Promise<Response> => {
       error?: string;
     }> = [];
 
-    // Build location string for message with explicit lat/lng coordinates
-    let locationString = "";
-    if (location) {
-      const lat = location.lat.toFixed(6);
-      const lng = location.lng.toFixed(6);
-      locationString = `\n\n📍 GPS Coordinates:\nLatitude: ${lat}\nLongitude: ${lng}\n\nView on Map: https://www.google.com/maps?q=${location.lat},${location.lng}`;
-    }
-
     // Process each contact
     for (const contact of contacts) {
       const result: any = {
@@ -92,7 +84,7 @@ const handler = async (req: Request): Promise<Response> => {
       
       console.log(`Formatted phone for ${contact.name}: ${cleanPhone}`);
       
-      const emergencyMessage = `🚨 EMERGENCY ALERT!\n\nAurora detected the keyword "${keyword}".\n\n${contact.name}, please check on this person immediately!${locationString}`;
+      const emergencyMessage = `EMERGENCY ALERT! Keyword "${keyword}" detected. ${contact.name}, please check on this person immediately!`;
 
       try {
         // Send SMS to all contacts
