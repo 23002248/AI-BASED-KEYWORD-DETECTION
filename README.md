@@ -1,193 +1,227 @@
-# **AI-Based Emergency Keyword Detection System**
+# Aurora - Emergency Voice Alert System
 
-### *Hands-free safety tool for real-time distress detection and automated alerts*
+Aurora is a voice-activated emergency alert application that listens for distress keywords and automatically sends SMS and phone call alerts to your emergency contacts.
 
-## **Overview**
+## Features
 
-The **AI-Based Emergency Keyword Detection System** is a safety-focused application designed to detect spoken emergency keywords—such as **“aurora”** or **“help”**—and automatically alert trusted contacts with the user’s **real-time location**.
-It serves as a **hands-free emergency trigger**, especially useful for women’s safety or situations where physically unlocking a device or pressing a button is not possible.
-
-The system continuously listens in the background, identifies distress keywords using a trained machine-learning model, and instantly sends alerts via SMS or calls through the backend.
-
----
-
-## **Key Features**
-
-* 🎤 **Continuous voice monitoring** via on-device or browser-based audio streaming
-* 🤖 **Machine learning–powered keyword detection** with high accuracy
-* 🚨 **Automatic emergency alerts** sent to trusted contacts
-* 📍 **Location sharing** included in the alert
-* 🔐 **Privacy-first design** (no audio stored unless explicitly enabled)
-* 📱 **User-friendly website/app interface**
-* 👤 Manage **emergency contacts**, enable/disable listening, view alert history
-* ⚡ **Real-time response** even when the phone is locked or hands-free
+- **Voice Recognition**: Continuously listens for emergency keywords like "help", "emergency", "danger"
+- **Emergency Contacts**: Add and manage up to 5 emergency contacts with drag-and-drop priority ordering
+- **SMS Alerts**: Sends text message alerts to all emergency contacts when a keyword is detected
+- **Phone Calls**: Makes automated phone calls to your primary (first priority) contact
+- **Location Tracking**: Captures GPS coordinates when an emergency is triggered
+- **Customizable Keywords**: Configure which words trigger an emergency alert
 
 ---
 
-## **System Architecture**
+## Tech Stack
 
-### **1. Audio Collection & Preprocessing**
-
-* Collect speech samples containing the emergency keywords and non-keyword background noise
-* Clean and normalize audio clips
-* Extract features such as **MFCC**, **spectrograms**, and **mel-frequency features**
-* Split into training, validation, and test sets
-
-### **2. Machine Learning Model**
-
-* Model types supported:
-
-  * CNN-based audio classifier
-  * RNN/LSTM models for sequential audio
-  * Transformer-based audio recognition
-* Trained to distinguish emergency keywords vs. background noise
-* Exported as a lightweight model suitable for real-time inference (TensorFlow Lite / ONNX)
-
-### **3. Frontend + Backend Integration**
-
-* **Frontend (Web/App):**
-
-  * Start/stop continuous listening
-  * Manage emergency contacts
-  * Display detection status
-  * Trigger manual emergency alert
-
-* **Backend (Server):**
-
-  * Perform real-time inference OR receive detection results from local device
-  * Send SMS via Twilio / similar API
-  * Provide geolocation data
-  * Handle user accounts and alert logs
+- **Frontend**: React, TypeScript, Tailwind CSS, Vite
+- **Backend**: Supabase (Lovable Cloud)
+- **SMS/Calls**: Twilio API
+- **UI Components**: Shadcn/ui, Radix UI
+- **Drag & Drop**: @hello-pangea/dnd
 
 ---
 
-## **Tech Stack**
-
-* **Frontend:** React / HTML / JS / Flutter (depending on your build)
-* **Backend:** Node.js / Python Flask / Django
-* **ML Model:** TensorFlow / PyTorch
-* **Database:** Firebase / MongoDB / PostgreSQL
-* **Alert System:** Twilio API / SMS Gateway
-* **Audio Processing:** Librosa, PyDub, WebAudio API
-
----
-
-## **How It Works**
-
-1. User enables *Listening Mode*
-2. App continuously processes small audio chunks (1–2 sec)
-3. Audio is fed into the ML keyword-detection model
-4. If keyword detected:
-
-   * Backend receives detection event
-   * Fetches user location
-   * Sends SMS/call alerts to saved contacts
-5. Contacts receive the message with **time, location, and emergency note**
-
----
-
-## **Project Structure**
+## Project Structure
 
 ```
-/model
-  ├── data/  
-  ├── training_scripts/  
-  └── exported_model/  
+src/
+├── components/
+│   ├── AddContactForm.tsx      # Form to add emergency contacts
+│   ├── ContactCard.tsx         # Individual contact display card
+│   ├── DraggableContactList.tsx # Drag-and-drop contact ordering
+│   ├── Header.tsx              # App header with navigation
+│   ├── KeywordSettings.tsx     # Configure trigger keywords
+│   ├── ListeningButton.tsx     # Start/stop voice listening
+│   ├── LocationDisplay.tsx     # Show current GPS location
+│   └── StatusIndicator.tsx     # Listening status indicator
+├── hooks/
+│   ├── useContacts.ts          # Contact CRUD operations
+│   ├── useLocation.ts          # GPS location hook
+│   └── useSpeechRecognition.ts # Voice recognition hook
+├── pages/
+│   ├── Dashboard.tsx           # Main dashboard page
+│   ├── Index.tsx               # Landing page
+│   ├── Settings.tsx            # Settings page
+│   └── NotFound.tsx            # 404 page
+└── integrations/
+    └── supabase/               # Database client (auto-generated)
 
-/frontend
-  ├── components/
-  ├── pages/
-  └── services/
-
-/backend
-  ├── routes/
-  ├── controllers/
-  └── utils/
-
-README.md
+supabase/
+└── functions/
+    └── send-emergency-alert/   # Edge function for Twilio SMS/calls
+        └── index.ts
 ```
 
 ---
 
-## **Setup Instructions**
+## Database Schema
 
-### **1. Clone the Repository**
+### contacts
+| Column     | Type      | Description                    |
+|------------|-----------|--------------------------------|
+| id         | UUID      | Primary key                    |
+| name       | TEXT      | Contact name                   |
+| phone      | TEXT      | Phone number (with country code)|
+| priority   | INTEGER   | Contact priority (1 = highest) |
+| created_at | TIMESTAMP | Creation timestamp             |
+| updated_at | TIMESTAMP | Last update timestamp          |
+
+### emergency_alerts
+| Column          | Type      | Description                      |
+|-----------------|-----------|----------------------------------|
+| id              | UUID      | Primary key                      |
+| contact_id      | UUID      | Reference to contact             |
+| contact_name    | TEXT      | Contact name at time of alert    |
+| contact_phone   | TEXT      | Phone number at time of alert    |
+| keyword_detected| TEXT      | The keyword that triggered alert |
+| location_lat    | FLOAT     | GPS latitude                     |
+| location_lng    | FLOAT     | GPS longitude                    |
+| alert_type      | TEXT      | Type of alert (sms/call)         |
+| status          | TEXT      | Alert status                     |
+| error_message   | TEXT      | Error details if failed          |
+| created_at      | TIMESTAMP | When alert was sent              |
+
+---
+
+## Configuration
+
+### Twilio Setup (Required for SMS/Calls)
+
+This project uses Twilio to send SMS messages and make phone calls. You need a Twilio account.
+
+#### Step 1: Create a Twilio Account
+1. Go to [https://www.twilio.com/try-twilio](https://www.twilio.com/try-twilio)
+2. Sign up for a free trial account
+3. Verify your phone number
+
+#### Step 2: Get Your Twilio Credentials
+1. Log into [Twilio Console](https://console.twilio.com/)
+2. Find your credentials on the dashboard:
+   - **Account SID**: Starts with `AC...`
+   - **Auth Token**: Click to reveal
+
+#### Step 3: Get a Twilio Phone Number
+1. In Twilio Console, go to **Phone Numbers** → **Manage** → **Buy a number**
+2. Choose a number with SMS and Voice capabilities
+3. Copy the phone number (format: `+1XXXXXXXXXX`)
+
+#### Step 4: Configure Secrets in Lovable
+
+> ⚠️ **IMPORTANT**: Twilio credentials are stored as **secrets in Lovable Cloud**, NOT in code files.
+
+To update Twilio credentials:
+1. Open your project in Lovable
+2. Ask the AI: "Update my Twilio secrets"
+3. Or go to **Settings** → **Cloud** → **Secrets**
+
+The following secrets need to be configured:
+
+| Secret Name          | Description                        | Example Value           |
+|----------------------|-------------------------------------|-------------------------|
+| `TWILIO_ACCOUNT_SID`   | Your Twilio Account SID            | `ACd7b5e212e522ff71e3...` |
+| `TWILIO_AUTH_TOKEN`    | Your Twilio Auth Token             | `c98e7ee6efe9b9de7a94...` |
+| `TWILIO_PHONE_NUMBER`  | Your Twilio phone number           | `+15155193712`            |
+
+#### Trial Account Limitations
+
+If using a Twilio trial account:
+1. **Verify recipient numbers**: Go to [Verified Caller IDs](https://console.twilio.com/us1/develop/phone-numbers/manage/verified) and add all phone numbers you want to receive alerts
+2. **Enable geo-permissions**: Go to [Geo Permissions](https://console.twilio.com/us1/develop/sms/settings/geo-permissions) and enable the countries you need (e.g., India)
+3. Trial messages will include "Sent from your Twilio trial account" prefix
+
+---
+
+## How It Works
+
+1. **Start Listening**: Click the microphone button on the Dashboard
+2. **Voice Detection**: The app continuously listens for configured keywords
+3. **Keyword Match**: When a keyword is detected (e.g., "help", "emergency")
+4. **Alert Triggered**: 
+   - SMS sent to ALL emergency contacts
+   - Phone call made to the PRIMARY contact (priority #1)
+5. **Location Captured**: GPS coordinates are recorded with the alert
+
+---
+
+## Edge Function
+
+The `send-emergency-alert` edge function handles Twilio API calls:
+
+**Location**: `supabase/functions/send-emergency-alert/index.ts`
+
+**Endpoint**: Called automatically when an emergency is triggered
+
+**What it does**:
+- Sends SMS to all contacts
+- Makes a phone call to the primary contact
+- Logs alert results to the database
+
+---
+
+## Local Development
 
 ```bash
-git clone https://github.com/your-repo/emergency-keyword-detection.git
-cd emergency-keyword-detection
-```
-
-### **2. Install Dependencies**
-
-#### Backend
-
-```bash
-cd backend
-npm install   # or: pip install -r requirements.txt
-```
-
-#### Frontend
-
-```bash
-cd frontend
+# Install dependencies
 npm install
-```
 
-### **3. Run ML Model (Local Inference)**
-
-```bash
-python model/run_inference.py
-```
-
-### **4. Start Development Servers**
-
-Frontend:
-
-```bash
-npm start
-```
-
-Backend:
-
-```bash
+# Start development server
 npm run dev
 ```
 
 ---
 
-## **Usage**
+## Environment Variables
 
-* Open the app/website
-* Log in and set up your list of trusted contacts
-* Enable **Listening Mode**
-* Say your emergency keyword if you are in danger
-* The system automatically sends help with your location
+The following environment variables are auto-configured by Lovable Cloud:
 
----
+| Variable                      | Description              |
+|-------------------------------|--------------------------|
+| `VITE_SUPABASE_URL`            | Supabase project URL     |
+| `VITE_SUPABASE_PUBLISHABLE_KEY`| Supabase anon key        |
 
-## **Security & Privacy**
-
-* Audio is processed locally unless cloud inference is enabled
-* No continuous recordings stored
-* Contacts data encrypted in database
-* Only emergency events are logged
+> ⚠️ **Do NOT edit the `.env` file manually** - it's auto-generated by Lovable.
 
 ---
 
-## **Future Enhancements**
+## Troubleshooting
 
-* Add wake-word personalization
-* Multi-language keyword support
-* Integration with wearable devices
-* Silent mode alert triggers (vibration pattern recognition)
-* On-device inference for low battery usage
+### SMS not received
+1. Check Twilio Console for message status
+2. Verify recipient number is verified (trial accounts)
+3. Enable geo-permissions for recipient's country
+4. Ensure phone number format includes country code (e.g., `+919840524745`)
+
+### Voice recognition not working
+1. Allow microphone permissions in browser
+2. Use Chrome or Edge (best support for Web Speech API)
+3. Speak clearly near the microphone
+
+### Edge function errors
+1. Check that all Twilio secrets are configured
+2. View edge function logs in Lovable Cloud
 
 ---
 
-## **Contributing**
+## Security & Privacy
 
-Pull requests and improvements are welcome!
-Please open an issue to discuss new ideas or bug reports.
+- Audio is processed locally in the browser (not stored)
+- No continuous recordings stored
+- Contacts data stored securely in database
+- Only emergency events are logged
 
 ---
+
+## Future Enhancements
+
+- Multi-language keyword support
+- Integration with wearable devices
+- Silent mode alert triggers
+- Alert history dashboard
+
+---
+
+## License
+
+MIT
